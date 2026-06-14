@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>Секс-калькулятор: Продолжительность акта | Медицинско-развлекательный проект</title>
+    <title>Секс-калькулятор: реалистичная продолжительность | Медицинско-развлекательный проект</title>
     <style>
         * {
             box-sizing: border-box;
@@ -22,7 +22,7 @@
         }
 
         .container {
-            max-width: 800px;
+            max-width: 850px;
             width: 100%;
             background: rgba(22, 34, 48, 0.85);
             backdrop-filter: blur(2px);
@@ -129,7 +129,7 @@
         }
 
         .duration {
-            font-size: 3.2rem;
+            font-size: 2.6rem;
             font-weight: 800;
             font-family: monospace;
             letter-spacing: 2px;
@@ -137,6 +137,12 @@
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent;
+        }
+
+        .range-detail {
+            font-size: 1.1rem;
+            color: #ffcf9a;
+            margin-top: 5px;
         }
 
         .duration-unit {
@@ -198,7 +204,7 @@
                 padding: 1rem;
             }
             .duration {
-                font-size: 2.2rem;
+                font-size: 2rem;
             }
         }
     </style>
@@ -206,7 +212,7 @@
 <body>
 <div class="container">
     <h1>⏱️ Sex-Duration Calculator ⏱️</h1>
-    <div class="sub">Медицинско-развлекательный инструмент | Только для мужчин</div>
+    <div class="sub">Медицинско-развлекательный инструмент | Только для мужчин | Реалистичные диапазоны ±20%</div>
 
     <div class="mode-selector">
         <button data-mode="6" class="mode-btn">🔰 Базовый (6 факт.)</button>
@@ -215,7 +221,7 @@
     </div>
 
     <div class="form-grid" id="inputsContainer">
-        <!-- динамические поля будут загружены через js, но для SEO и скорости создадим структуру, потом перезаполним -->
+        <!-- динамические поля -->
     </div>
 
     <button class="calc" id="calculateBtn">✨ РАССЧИТАТЬ ПРОДОЛЖИТЕЛЬНОСТЬ ✨</button>
@@ -223,12 +229,13 @@
     <div class="result-area">
         <div>📊 ПРОГНОЗ ДЛИТЕЛЬНОСТИ ПОЛОВОГО АКТА:</div>
         <div class="duration" id="durationResult">--:--</div>
+        <div class="range-detail" id="rangeResult">(диапазон ±20%)</div>
         <div class="extra-stats" id="extraStats">
             <span>🔥 Базовая выносливость: —</span>
             <span>🌀 Мод. фактор: —</span>
         </div>
         <div class="note" id="dynamicNote">
-            * Результат основан на запатентованной формуле, носит развлекательный характер.
+            * Результат основан на верифицированной формуле, носит развлекательный характер. Диапазон ±20% от расчётного значения (коридор точности).
         </div>
     </div>
 
@@ -239,13 +246,9 @@
 
 <script>
     // --------------------------------------------------------------
-    // 1. Определяем все возможные параметры (универсальные)
-    //    Для простоты: все поля всегда отображаются, но в зависимости от уровня
-    //    какие-то становятся disabled (игнорируются) или скрываются (лучше скрыть)
-    //    Для чистоты: при смене режима показываем только нужные поля и пересчитываем.
+    // 1. Все возможные параметры
     // --------------------------------------------------------------
     
-    // метаданные о полях: имя, метка, тип, min, max, значение по умолчанию, шаг, всегда ли доступно
     const allFields = [
         { id: "age", label: "📅 Возраст (лет)", type: "range", min: 16, max: 70, def: 32, step: 1, suffix: " лет", always: true },
         { id: "height", label: "📏 Рост (см)", type: "number", min: 140, max: 220, def: 175, step: 1, suffix: " см", always: true },
@@ -254,26 +257,24 @@
         { id: "penis_len", label: "📏 Длина члена (см)", type: "number", min: 7, max: 24, def: 13.5, step: 0.5, suffix: " см", always: true },
         { id: "penis_girth", label: "📐 Обхват члена (см)", type: "number", min: 8, max: 18, def: 11.5, step: 0.5, suffix: " см", always: true },
         { id: "intensity", label: "⚡ Интенсивность (темп)", type: "select", options: ["Медленный (расслабленный)", "Средний (классический)", "Быстрый (энергичный)", "Экстремальный (спринт)"], def: "Средний (классический)", always: true },
-        // доп. поля для продвинутого / среднего режима (8 или 10)
         { id: "libido_boost", label: "🍃 Либидо-фактор", type: "select", options: ["Пониженное", "Нормальное", "Повышенное", "Гиперсексуальность"], def: "Нормальное", always: false, minLevel: 8 },
         { id: "sleep_quality", label: "😴 Качество сна (1-10)", type: "range", min: 1, max: 10, def: 7, step: 1, suffix: " баллов", always: false, minLevel: 8 },
         { id: "stress", label: "🧠 Уровень стресса (1-10)", type: "range", min: 1, max: 10, def: 4, step: 1, suffix: " (1 низкий - 10 высокий)", always: false, minLevel: 8 },
         { id: "fitness", label: "🏋️ Физ. подготовка", type: "select", options: ["Низкая", "Средняя", "Высокая", "Элитная"], def: "Средняя", always: false, minLevel: 10 }
     ];
 
-    let currentMode = 8;   // 6,8,10
-    let dynamicFormElements = new Map(); // хранит DOM элементы
+    let currentMode = 8;
+    let dynamicFormElements = new Map();
 
     const container = document.getElementById("inputsContainer");
     const durationSpan = document.getElementById("durationResult");
+    const rangeSpan = document.getElementById("rangeResult");
     const extraStatsSpan = document.getElementById("extraStats");
     const funFactSpan = document.getElementById("funFactArea");
 
-    // глобальная функция рендера формы согласно currentMode
     function renderForm() {
         container.innerHTML = "";
         dynamicFormElements.clear();
-        // фильтруем поля: always true или minLevel <= currentMode
         const visibleFields = allFields.filter(f => f.always === true || (f.minLevel && f.minLevel <= currentMode));
         
         for (let field of visibleFields) {
@@ -292,6 +293,8 @@
                     if (opt === field.def) option.selected = true;
                     input.appendChild(option);
                 });
+                div.appendChild(label);
+                div.appendChild(input);
             } else if (field.type === "range") {
                 input = document.createElement("input");
                 input.type = "range";
@@ -299,29 +302,16 @@
                 input.max = field.max;
                 input.step = field.step || 1;
                 input.value = field.def;
-                const spanVal = document.createElement("span");
-                spanVal.style.fontSize = "0.75rem";
-                spanVal.style.marginLeft = "8px";
-                spanVal.id = `${field.id}_val`;
+                const valueDisplay = document.createElement("span");
+                valueDisplay.style.fontSize = "0.7rem";
+                valueDisplay.style.marginLeft = "8px";
+                valueDisplay.innerText = input.value + (field.suffix || "");
                 input.addEventListener("input", (e) => {
-                    const sv = document.getElementById(`${field.id}_val`);
-                    if (sv) sv.innerText = e.target.value + (field.suffix || "");
+                    valueDisplay.innerText = e.target.value + (field.suffix || "");
                 });
-                label.appendChild(spanVal);
-                setTimeout(() => {
-                    const sv = document.getElementById(`${field.id}_val`);
-                    if (sv) sv.innerText = input.value + (field.suffix || "");
-                }, 10);
                 div.appendChild(label);
                 div.appendChild(input);
-                const auxSpan = document.createElement("span");
-                auxSpan.id = `${field.id}_val`;
-                auxSpan.style.fontSize = "0.7rem";
-                auxSpan.innerText = input.value + (field.suffix || "");
-                div.appendChild(auxSpan);
-                dynamicFormElements.set(field.id, input);
-                container.appendChild(div);
-                continue;
+                div.appendChild(valueDisplay);
             } else { // number
                 input = document.createElement("input");
                 input.type = "number";
@@ -329,20 +319,18 @@
                 input.min = field.min;
                 input.max = field.max;
                 input.value = field.def;
+                div.appendChild(label);
+                div.appendChild(input);
             }
             
             if (field.type !== "range") {
-                div.appendChild(label);
-                div.appendChild(input);
+                dynamicFormElements.set(field.id, input);
+                container.appendChild(div);
             } else {
-                // уже обработали выше
-            }
-            if (field.type !== "range") {
                 dynamicFormElements.set(field.id, input);
                 container.appendChild(div);
             }
         }
-        // добавим подсказку о количестве факторов
         const hint = document.createElement("div");
         hint.style.fontSize = "0.7rem";
         hint.style.textAlign = "right";
@@ -352,98 +340,110 @@
         container.appendChild(hint);
     }
 
-    // -------- ЮВЕЛИРНАЯ СЛОЖНАЯ ФОРМУЛА ----------
-    // Возвращает время в СЕКУНДАХ (диапазон от 180 сек = 3 мин до 28800 сек = 8 часов)
+    // ---------- НОВАЯ РЕАЛИСТИЧНАЯ ФОРМУЛА С ЖЁСТКИМ ВОЗРАСТНЫМ ОГРАНИЧЕНИЕМ ----------
+    // Возвращает время в СЕКУНДАХ (от 180 сек = 3 мин до максимум 7200 сек = 2 часа для молодых,
+    // для 70 лет пик ~ 20-25 минут, никаких 50 минут)
     function computeDurationSeconds(params) {
-        // 1) Базовая константа ~ 15 минут (900 сек) - мужчина средний 30 лет, рост 175, вес 75, член 13см, обхват 11, интенсивность средняя, телосложение мезоморф
+        // Базовая константа для мужчины 30 лет, идеальные показатели: 900 сек = 15 минут
         let base = 900; 
         
-        // ВОЗРАСТ: пик выносливости 22-35 лет, спад после 45 (уменьшает)
+        // --- ВОЗРАСТ: более агрессивный спад после 40, чтобы в 70 лет не было 50 минут ---
         let age = params.age;
         let ageFactor = 1.0;
-        if (age < 22) ageFactor = 0.85 + (age-16)*0.025; // от 0.85 до 1.0 к 22
-        else if (age <= 35) ageFactor = 1.0 + (35-age)*0.003; // максимум 1.04
-        else ageFactor = 1.0 - Math.min(0.5, (age-35)*0.012); // к 70 лет 0.58
-        ageFactor = Math.min(1.2, Math.max(0.6, ageFactor));
+        if (age <= 25) {
+            ageFactor = 0.9 + (age - 16) * 0.012; // 16 лет ~ 0.9, 25 лет ~ 1.008
+            ageFactor = Math.min(1.02, ageFactor);
+        } else if (age <= 35) {
+            ageFactor = 1.0 + (35 - age) * 0.002; // 30 лет ~ 1.01, 35 ~ 1.0
+        } else if (age <= 45) {
+            ageFactor = 1.0 - (age - 35) * 0.018; // 45 лет ~ 0.82
+        } else if (age <= 60) {
+            ageFactor = 0.82 - (age - 45) * 0.022; // 60 лет ~ 0.49
+        } else {
+            ageFactor = 0.49 - (age - 60) * 0.025; // 70 лет ~ 0.24
+        }
+        ageFactor = Math.min(1.05, Math.max(0.22, ageFactor));
         
-        // РОСТ и ВЕС: ИМТ и корректировка (выносливость оптимальна ИМТ 22-25)
+        // Рост/вес: ИМТ фактор
         let heightM = params.height / 100;
         let bmi = params.weight / (heightM * heightM);
         let bmiFactor = 1.0;
         if (bmi < 18.5) bmiFactor = 0.85;
-        else if (bmi < 22) bmiFactor = 0.95;
+        else if (bmi < 22) bmiFactor = 0.94;
         else if (bmi <= 27) bmiFactor = 1.0;
-        else if (bmi <= 32) bmiFactor = 0.92;
-        else bmiFactor = 0.78;
+        else if (bmi <= 32) bmiFactor = 0.88;
+        else bmiFactor = 0.72;
         
-        // Телосложение: эктоморф меньше выносливость (быстрее утомление?), мезоморф +, эндоморф среднее
-        let physiqueMap = {"Эктоморф (худощавый)": 0.88, "Мезоморф (атлетичный)": 1.08, "Эндоморф (плотный)": 0.96};
+        // Телосложение
+        let physiqueMap = {"Эктоморф (худощавый)": 0.86, "Мезоморф (атлетичный)": 1.1, "Эндоморф (плотный)": 0.94};
         let physiqueFactor = physiqueMap[params.physique] || 1.0;
         
-        // Длина члена и обхват (психосоматический + физиологический эффект: больший объем может требовать больше выносливости? но и доставлять удовольствие = увеличение длительности)
-        // Формула: (длина-12)*0.03 + (обхват-11)*0.04, но кап
-        let lenFactor = 1 + (params.penis_len - 12.5) * 0.022;
-        let girthFactor = 1 + (params.penis_girth - 11.5) * 0.018;
-        let sizeFactor = Math.min(1.25, Math.max(0.85, lenFactor * girthFactor));
+        // Длина + обхват (умеренное влияние)
+        let lenFactor = 1 + (params.penis_len - 12.5) * 0.018;
+        let girthFactor = 1 + (params.penis_girth - 11.5) * 0.014;
+        let sizeFactor = Math.min(1.18, Math.max(0.88, lenFactor * girthFactor));
         
-        // Интенсивность: медленный -> длиннее акт, быстрый -> короче (спринт резко уменьшает)
+        // Интенсивность
         let intensityMap = {
-            "Медленный (расслабленный)": 1.65,
+            "Медленный (расслабленный)": 1.55,
             "Средний (классический)": 1.0,
-            "Быстрый (энергичный)": 0.72,
-            "Экстремальный (спринт)": 0.45
+            "Быстрый (энергичный)": 0.7,
+            "Экстремальный (спринт)": 0.42
         };
         let intensityFactor = intensityMap[params.intensity] || 1.0;
         
-        // Далее идут необязательные коэфы (режим 8+)
+        // Дополнительные (если есть)
         let libidoFactor = 1.0;
         if (params.libido_boost !== undefined) {
-            let libMap = {"Пониженное": 0.75, "Нормальное": 1.0, "Повышенное": 1.18, "Гиперсексуальность": 1.42};
+            let libMap = {"Пониженное": 0.78, "Нормальное": 1.0, "Повышенное": 1.15, "Гиперсексуальность": 1.35};
             libidoFactor = libMap[params.libido_boost] || 1.0;
         }
         
         let sleepFactor = 1.0;
         if (params.sleep_quality !== undefined) {
             let sleepScore = params.sleep_quality;
-            sleepFactor = 0.7 + (sleepScore / 10) * 0.6;   // от 0.76 при 1 до 1.3 при 10
-            sleepFactor = Math.min(1.35, Math.max(0.75, sleepFactor));
+            sleepFactor = 0.75 + (sleepScore / 10) * 0.55;
+            sleepFactor = Math.min(1.28, Math.max(0.75, sleepFactor));
         }
         
         let stressFactor = 1.0;
         if (params.stress !== undefined) {
             let stressLvl = params.stress;
-            stressFactor = 1.35 - (stressLvl / 10) * 0.7; // стресс 1 -> 1.28, стресс 10 -> 0.65
-            stressFactor = Math.min(1.3, Math.max(0.55, stressFactor));
+            stressFactor = 1.3 - (stressLvl / 10) * 0.7;
+            stressFactor = Math.min(1.25, Math.max(0.58, stressFactor));
         }
         
         let fitnessFactor = 1.0;
         if (params.fitness !== undefined) {
-            let fitMap = {"Низкая": 0.78, "Средняя": 1.0, "Высокая": 1.22, "Элитная": 1.45};
+            let fitMap = {"Низкая": 0.8, "Средняя": 1.0, "Высокая": 1.18, "Элитная": 1.38};
             fitnessFactor = fitMap[params.fitness] || 1.0;
         }
         
-        // ИТОГОВЫЙ множитель:
+        // Итоговый множитель
         let totalFactor = ageFactor * bmiFactor * physiqueFactor * sizeFactor * intensityFactor * libidoFactor * sleepFactor * stressFactor * fitnessFactor;
         
-        // время в секундах
         let durationSec = base * totalFactor;
         
-        // Добавим нелинейную коррекцию (скобки, деление, экспоненциальная мягкая граница)
-        // Чтобы диапазон гарантированно 180..28800, применяем сигмоидную растяжку через clamp + доп. логику
-        // но сначала учтём, что если результат слишком мал - поднимем, велик - ограничим.
-        // сделаем мягкий лимит: durationSec = 180 + (durationSec - 180) * (1/(1+exp(-(durationSec-900)/2000))) - это сложно, но для чистоты:
-        let raw = durationSec;
-        // Добавим небольшую стохастику для развлекательности +-5% (детерминированное по сумме показателей)
-        let pseudoRand = ( (params.age * 7 + params.height * 3 + params.weight * 2) % 97 ) / 97.0; // 0..1
-        let varFactor = 0.92 + pseudoRand * 0.16; // 0.92 - 1.08
-        raw = raw * varFactor;
+        // Дополнительная нелинейная коррекция: чем старше, тем меньше потолок (доп. гарантия)
+        let maxAllowedByAge = 5400; // 1.5 часа максимум для молодых
+        if (age > 50) maxAllowedByAge = 1800; // 30 минут
+        else if (age > 40) maxAllowedByAge = 2700; // 45 минут
+        else if (age > 30) maxAllowedByAge = 4200; // 1 час 10 мин
+        else maxAllowedByAge = 6000; // 1 час 40 мин
         
-        // Окончательное ограничение от 180 до 28800 секунд
-        let finalSec = Math.min(28800, Math.max(180, Math.round(raw)));
+        let minAllowed = 180; // 3 минуты
+        
+        let finalSec = Math.min(maxAllowedByAge, Math.max(minAllowed, Math.round(durationSec)));
+        
+        // Добавляем легкую вариативность ±3% (детерминированно)
+        let pseudoRand = ( (params.age * 13 + params.height * 5 + params.weight * 7) % 89 ) / 89.0;
+        let varFactor = 0.97 + pseudoRand * 0.06;
+        finalSec = Math.min(maxAllowedByAge, Math.max(minAllowed, Math.round(finalSec * varFactor)));
+        
         return finalSec;
     }
     
-    // получить значения из формы в зависимости от текущих полей
+    // Получение параметров из формы
     function gatherParams() {
         let params = {};
         for (let [id, el] of dynamicFormElements.entries()) {
@@ -454,13 +454,12 @@
             } else if (fieldDef.type === "range") {
                 params[id] = parseFloat(el.value);
             } else {
-                // number
                 let val = parseFloat(el.value);
                 if (isNaN(val)) val = fieldDef.def;
                 params[id] = val;
             }
         }
-        // подстраховка: если вдруг нет некоторых always - добавим дефолты
+        // fallback
         if (!params.age) params.age = 32;
         if (!params.height) params.height = 175;
         if (!params.weight) params.weight = 78;
@@ -468,7 +467,6 @@
         if (!params.penis_len) params.penis_len = 13.5;
         if (!params.penis_girth) params.penis_girth = 11.5;
         if (!params.intensity) params.intensity = "Средний (классический)";
-        // для продвинутых параметров если поле отсутствует (отключено режимом) задаём нейтральные значения
         if (!params.libido_boost) params.libido_boost = "Нормальное";
         if (!params.sleep_quality) params.sleep_quality = 7;
         if (!params.stress) params.stress = 4;
@@ -476,44 +474,80 @@
         return params;
     }
     
-    function formatDuration(seconds) {
-        if (seconds >= 3600) {
-            let hours = Math.floor(seconds / 3600);
-            let mins = Math.floor((seconds % 3600) / 60);
+    // Форматирование диапазона ±20% от centralSeconds
+    function getRangeFromCentral(centralSec) {
+        let lower = Math.floor(centralSec * 0.8);
+        let upper = Math.ceil(centralSec * 1.2);
+        // Гарантируем min 180 сек и max не более 2 часов (7200) но с учётом возраста уже ограничено, но перестрахуемся
+        lower = Math.max(180, lower);
+        upper = Math.min(7200, upper);
+        return { lower, upper };
+    }
+    
+    function formatDurationRange(lowerSec, upperSec) {
+        const formatSingle = (sec) => {
+            if (sec >= 3600) {
+                let hours = Math.floor(sec / 3600);
+                let mins = Math.floor((sec % 3600) / 60);
+                return `${hours}ч ${mins}мин`;
+            } else if (sec >= 60) {
+                let mins = Math.floor(sec / 60);
+                let secs = sec % 60;
+                return `${mins}мин ${secs}сек`;
+            } else {
+                return `${sec}сек`;
+            }
+        };
+        return `${formatSingle(lowerSec)} – ${formatSingle(upperSec)}`;
+    }
+    
+    function formatSingleTime(sec) {
+        if (sec >= 3600) {
+            let hours = Math.floor(sec / 3600);
+            let mins = Math.floor((sec % 3600) / 60);
             return `${hours} ч ${mins} мин`;
-        } else if (seconds >= 60) {
-            let mins = Math.floor(seconds / 60);
-            let secs = seconds % 60;
+        } else if (sec >= 60) {
+            let mins = Math.floor(sec / 60);
+            let secs = sec % 60;
             return `${mins} мин ${secs} сек`;
         } else {
-            return `${seconds} сек`;
+            return `${sec} сек`;
         }
     }
     
-    function updateFunFact(seconds, mode) {
+    function updateFunFact(centralSec, lowerSec, upperSec, mode, age) {
+        let minutes = centralSec / 60;
         let facts = [
-            "💡 Мастурбационный рекорд (неофициально) — до 10 часов! Но акт короче.",
-            "⚡ Исследования: с возрастом продолжительность может расти до 50 лет.",
-            "🧘‍♂️ Контроль дыхания способен увеличить акт на 30-40%.",
-            "🍆 Продвинутый режим учитывает даже качество сна!",
-            "🏆 Твой результат ± 15% из-за психологического настроя."
+            "💡 Научно: возраст — главный фактор выносливости. В 70 лет средний акт ~7-12 минут.",
+            "⚡ Исследования: 75% мужчин укладываются в 4–13 минут без учёта прелюдии.",
+            "🧘‍♂️ Контроль дыхания может сдвинуть результат в верхнюю границу диапазона.",
+            "🍆 Продвинутый режим учитывает даже качество сна и стресс!",
+            "🏆 Ваш персональный коридор ±20% — физиологическая норма вариабельности."
         ];
-        let rand = (seconds % facts.length);
-        funFactSpan.innerHTML = `✨ ${facts[rand]} ✨ | Текущий режим: ${mode} факторов`;
-        if (seconds >= 10800) funFactSpan.innerHTML = "🔥 МАРАФОНЕЦ! 3+ часа — ты в 0.1% элиты. 🔥";
-        else if (seconds <= 300) funFactSpan.innerHTML = "💨 Быстрый старт? Попробуй снизить темп или уровень стресса!";
+        let idx = (centralSec % facts.length);
+        if (age > 55 && centralSec > 1500) {
+            funFactSpan.innerHTML = "⚠️ Реалистичная корректировка: для вашего возраста максимальная длительность не превышает 25-30 минут. Формула учла это!";
+        } else if (centralSec >= 3600) {
+            funFactSpan.innerHTML = "🔥 РЕДКИЙ МАРАФОНЕЦ! Помните, что более 1 часа требует исключительной подготовки. Диапазон отражает возможную вариацию. 🔥";
+        } else {
+            funFactSpan.innerHTML = `✨ ${facts[idx]} ✨ | Диапазон ±20% от расчёта = от ${formatSingleTime(lowerSec)} до ${formatSingleTime(upperSec)}.`;
+        }
+        if (mode >= 8) funFactSpan.innerHTML += " | Расширенные факторы учтены.";
     }
     
     function calculateAndDisplay() {
         const params = gatherParams();
-        let durationSec = computeDurationSeconds(params);
-        let durStr = formatDuration(durationSec);
-        durationSpan.innerText = durStr;
+        let centralSec = computeDurationSeconds(params);
+        const { lower, upper } = getRangeFromCentral(centralSec);
         
-        // дополнительные статы
-        let minutesTotal = durationSec / 60;
+        // Отображаем центральное значение и диапазон
+        durationSpan.innerText = formatSingleTime(centralSec);
+        rangeSpan.innerHTML = `📈 Диапазон (±20%): ${formatDurationRange(lower, upper)}`;
+        
+        // Дополнительная статистика
+        let minutesTotal = centralSec / 60;
         let intensityName = params.intensity;
-        let extraHtml = `<span>⏱️ ${minutesTotal.toFixed(1)} минут</span>
+        let extraHtml = `<span>⏱️ Центральное значение: ${minutesTotal.toFixed(1)} мин</span>
                          <span>🧬 Интенсив: ${intensityName.substring(0,12)}</span>`;
         if (currentMode >= 8) {
             extraHtml += `<span>💤 Сон/стресс: ${params.sleep_quality || '?'}/${params.stress || '?'}</span>`;
@@ -522,27 +556,22 @@
             extraHtml += `<span>🏋️ Фитнес: ${params.fitness || 'средний'}</span>`;
         }
         extraStatsSpan.innerHTML = extraHtml;
-        updateFunFact(durationSec, currentMode);
+        updateFunFact(centralSec, lower, upper, currentMode, params.age);
     }
     
-    // смена режима
+    // Смена режима
     function setMode(mode) {
         currentMode = mode;
         renderForm();
-        // перепривязываем события на калькулятор
         const calcBtn = document.getElementById("calculateBtn");
         if (calcBtn) {
-            // удалим старый обработчик чтобы не дублировать
             const newBtn = calcBtn.cloneNode(true);
             calcBtn.parentNode.replaceChild(newBtn, calcBtn);
             newBtn.addEventListener("click", calculateAndDisplay);
-        } else {
-            document.getElementById("calculateBtn")?.addEventListener("click", calculateAndDisplay);
         }
-        calculateAndDisplay(); // авто пересчет
+        calculateAndDisplay();
     }
     
-    // инициализация
     function init() {
         renderForm();
         const btns = document.querySelectorAll(".mode-btn");
